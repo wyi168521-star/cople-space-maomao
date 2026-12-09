@@ -22,8 +22,16 @@ const pageError = ref(authError.value || '')
 const resendStatus = ref('')
 const recoveryError = ref('')
 const pending = ref(false)
+const showIPhoneInstall = ref(false)
 const busy = computed(() => pending.value || loading.value || !initialized.value)
 const awaitingConfirmation = computed(() => !confirmationDismissed.value && !user.value && (stage.value === 'awaiting-confirmation' || !!signupEmail.value))
+
+onMounted(() => {
+  const appleNavigator = navigator as Navigator & { standalone?: boolean }
+  showIPhoneInstall.value = /\biPhone\b/i.test(appleNavigator.userAgent)
+    && !appleNavigator.standalone
+    && !window.matchMedia('(display-mode: standalone)').matches
+})
 
 watch(authError, (message, previous) => {
   if (message || pageError.value === previous) pageError.value = message
@@ -195,9 +203,41 @@ function resetLocalSession() {
               </button>
             </fieldset>
           </form>
-          <p class="love-flow__footnote"><Heart :size="14" aria-hidden="true" /> 留给彼此的，慢慢记录。</p>
+          <details v-if="showIPhoneInstall && mode === 'login' && route.query.invite === undefined" class="love-flow__install">
+            <summary>添加到 iPhone 主屏幕</summary>
+            <ol>
+              <li>用 Safari 打开这个页面，轻点「共享」。</li>
+              <li>选择「添加到主屏幕」。</li>
+              <li>如果看到「作为网页 App 打开」，请开启，再轻点「添加」。</li>
+            </ol>
+          </details>
+          <p v-else class="love-flow__footnote"><Heart :size="14" aria-hidden="true" /> 留给彼此的，慢慢记录。</p>
         </template>
       </GlassCard>
     </div>
   </main>
 </template>
+
+<style scoped>
+.love-flow__install {
+  margin-top: 12px;
+  color: #765284;
+  font-size: 13px;
+}
+
+.love-flow__install summary {
+  width: fit-content;
+  min-height: 44px;
+  margin-inline: auto;
+  padding: 12px 8px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.love-flow__install ol {
+  margin: 0;
+  padding-inline: 28px 8px;
+  list-style: decimal;
+  line-height: 1.7;
+}
+</style>
